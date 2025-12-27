@@ -24,22 +24,44 @@ interface MapProps {
   onLandClick?: (land: Land) => void;
   height?: string;
   previewPolygon?: { lat: number; lng: number }[];
+  highlightAll?: boolean;
 }
 
 // Component to handle map movement/zoom
 function MapController({ 
   lands, 
   highlightedLandId,
-  previewPolygon 
+  previewPolygon,
+  highlightAll
 }: { 
   lands: Land[], 
   highlightedLandId?: number | null,
-  previewPolygon?: { lat: number; lng: number }[]
+  previewPolygon?: { lat: number; lng: number }[],
+  highlightAll?: boolean
 }) {
   const map = useMap();
 
   useEffect(() => {
-    // 1. Handle single highlighted land
+    // 1. Handle preview polygon (for Create/Edit form)
+    if (previewPolygon && previewPolygon.length > 2) {
+      const bounds = new LatLngBounds(previewPolygon.map(p => [p.lat, p.lng] as LatLngTuple));
+      map.fitBounds(bounds, { padding: [50, 50] });
+      return;
+    }
+
+    // 2. Handle highlight all lands
+    if (highlightAll && lands.length > 0) {
+      const allPoints: LatLngTuple[] = lands.flatMap(l => 
+        l.boundary.map(p => [p.lat, p.lng] as LatLngTuple)
+      );
+      if (allPoints.length > 0) {
+        const bounds = new LatLngBounds(allPoints);
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+      return;
+    }
+
+    // 3. Handle single highlighted land
     if (highlightedLandId) {
       const land = lands.find(l => l.id === highlightedLandId);
       if (land && land.boundary.length > 0) {
@@ -49,15 +71,8 @@ function MapController({
       }
     }
 
-    // 2. Handle preview polygon (for Create/Edit form)
-    if (previewPolygon && previewPolygon.length > 2) {
-      const bounds = new LatLngBounds(previewPolygon.map(p => [p.lat, p.lng] as LatLngTuple));
-      map.fitBounds(bounds, { padding: [50, 50] });
-      return;
-    }
-
-    // 3. Handle all lands view
-    if (lands.length > 0 && !highlightedLandId) {
+    // 4. Handle initial view with all lands
+    if (lands.length > 0 && !highlightedLandId && !highlightAll) {
       const allPoints: LatLngTuple[] = lands.flatMap(l => 
         l.boundary.map(p => [p.lat, p.lng] as LatLngTuple)
       );
@@ -66,12 +81,12 @@ function MapController({
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [map, lands, highlightedLandId, previewPolygon]);
+  }, [map, lands, highlightedLandId, previewPolygon, highlightAll]);
 
   return null;
 }
 
-export function MapView({ lands, highlightedLandId, onLandClick, height = "100%", previewPolygon }: MapProps) {
+export function MapView({ lands, highlightedLandId, onLandClick, height = "100%", previewPolygon, highlightAll }: MapProps) {
   const [mapType, setMapType] = useState<"normal" | "satellite">("normal");
 
   return (
@@ -120,11 +135,12 @@ export function MapView({ lands, highlightedLandId, onLandClick, height = "100%"
           lands={lands} 
           highlightedLandId={highlightedLandId} 
           previewPolygon={previewPolygon}
+          highlightAll={highlightAll}
         />
 
         {/* Render Existing Lands */}
         {lands.map((land) => {
-          const isHighlighted = highlightedLandId === land.id;
+          const isHighlighted = highlightedLandId === land.id || highlightAll;
           const positions = land.boundary.map(p => [p.lat, p.lng] as LatLngTuple);
 
           return (
@@ -132,10 +148,10 @@ export function MapView({ lands, highlightedLandId, onLandClick, height = "100%"
               key={land.id}
               positions={positions}
               pathOptions={{
-                color: isHighlighted ? "var(--accent)" : "var(--primary)",
-                fillColor: isHighlighted ? "var(--accent)" : "var(--primary)",
-                fillOpacity: isHighlighted ? 0.6 : 0.4,
-                weight: isHighlighted ? 3 : 1,
+                color: isHighlighted ? "#064e3b" : "#059669", // Dark Green for border, Green for others
+                fillColor: isHighlighted ? "#10b981" : "#34d399", // Green for fill
+                fillOpacity: isHighlighted ? 0.7 : 0.4,
+                weight: isHighlighted ? 4 : 2,
               }}
               eventHandlers={{
                 click: () => onLandClick?.(land),

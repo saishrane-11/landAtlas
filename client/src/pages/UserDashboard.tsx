@@ -14,6 +14,17 @@ export default function UserDashboard() {
   
   const { data: lands, isLoading, error, refetch } = useOwnerLands(ownerId);
   const [selectedLandId, setSelectedLandId] = useState<number | null>(null);
+  const [highlightAll, setHighlightAll] = useState(false);
+
+  const handleLandClick = (landId: number) => {
+    setHighlightAll(false);
+    setSelectedLandId(landId);
+  };
+
+  const handleShowAll = () => {
+    setSelectedLandId(null);
+    setHighlightAll(true);
+  };
 
   if (isLoading) {
     return (
@@ -60,10 +71,10 @@ export default function UserDashboard() {
           variant="outline" 
           size="sm" 
           className="gap-2 hidden md:flex"
-          onClick={() => setSelectedLandId(null)}
+          onClick={handleShowAll}
         >
           <Maximize className="w-4 h-4" />
-          Show All
+          Highlight All
         </Button>
       </header>
 
@@ -90,8 +101,8 @@ export default function UserDashboard() {
                   <LandCard
                     key={land.id}
                     land={land}
-                    isActive={selectedLandId === land.id}
-                    onClick={() => setSelectedLandId(land.id)}
+                    isActive={selectedLandId === land.id || highlightAll}
+                    onClick={() => handleLandClick(land.id)}
                     showOwners={true}
                   />
                 ))}
@@ -105,7 +116,8 @@ export default function UserDashboard() {
           <MapView 
             lands={lands || []}
             highlightedLandId={selectedLandId}
-            onLandClick={(land) => setSelectedLandId(land.id)}
+            onLandClick={(land) => handleLandClick(land.id)}
+            highlightAll={highlightAll}
           />
           
           {/* Mobile FAB to reset view */}
@@ -113,7 +125,7 @@ export default function UserDashboard() {
             <Button 
               size="icon" 
               className="rounded-full shadow-lg bg-primary text-primary-foreground"
-              onClick={() => setSelectedLandId(null)}
+              onClick={handleShowAll}
             >
               <Maximize className="w-5 h-5" />
             </Button>
